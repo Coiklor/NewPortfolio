@@ -443,6 +443,7 @@
                     </div>
                     <div class="mouth" id="mouth"></div>
                 </div>
+
                 <div class="face back">
                     <div class="robotSkin"></div>
                 </div>
@@ -468,46 +469,46 @@
                 <div class="face top">
                     <div class="robotSkin"></div>
                 </div>
+                
                 <div class="face bottom">
                     <div class="robotSkin"></div>
                 </div>
 
-                <!-- Robot Arms -->
-                <div class="css-arms-layer" id="cssArmsLayer" aria-hidden="true">
-                    <!-- Brazo izquierdo -->
-                    <div class="css-arm arm-left" id="cssArmLeft">
-                        <div class="arm-joint shoulder"></div>
-                        <div class="arm-segment upper">
-                            <div class="arm-joint elbow"></div>
-                            <div class="arm-segment forearm">
-                                <div class="arm-chain"></div>
-                                <div class="arm-claw">
-                                    <div class="arm-joint wrist"></div>
-                                    <div class="claw-finger top"></div>
-                                    <div class="claw-finger mid"></div>
-                                    <div class="claw-finger bot"></div>
-                                </div>
+                <!-- Robot Front-Facing Dual 3-Barrel Blasters -->
+                <div class="css-weapon-layer" id="cssWeaponLayer" aria-hidden="true">
+                    <!-- Left Blaster (Front View) -->
+                    <div class="css-blaster blaster-left" id="cssBlasterLeft">
+                        <div class="blaster-housing">
+                            <div class="barrel-tube barrel-top">
+                                <div class="barrel-muzzle"></div>
+                            </div>
+                            <div class="barrel-tube barrel-bot-left">
+                                <div class="barrel-muzzle"></div>
+                            </div>
+                            <div class="barrel-tube barrel-bot-right">
+                                <div class="barrel-muzzle"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Brazo derecho -->
-                    <div class="css-arm arm-right" id="cssArmRight">
-                        <div class="arm-joint shoulder"></div>
-                        <div class="arm-segment upper">
-                            <div class="arm-joint elbow"></div>
-                            <div class="arm-segment forearm">
-                                <div class="arm-chain"></div>
-                                <div class="arm-claw">
-                                    <div class="arm-joint wrist"></div>
-                                    <div class="claw-finger top"></div>
-                                    <div class="claw-finger mid"></div>
-                                    <div class="claw-finger bot"></div>
-                                </div>
+                    <!-- Right Blaster (Front View) -->
+                    <div class="css-blaster blaster-right" id="cssBlasterRight">
+                        <div class="blaster-housing">
+                            <div class="barrel-tube barrel-top">
+                                <div class="barrel-muzzle"></div>
+                            </div>
+                            <div class="barrel-tube barrel-bot-left">
+                                <div class="barrel-muzzle"></div>
+                            </div>
+                            <div class="barrel-tube barrel-bot-right">
+                                <div class="barrel-muzzle"></div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Projectiles & Impact FX -->
+                    <div class="blaster-projectiles" id="blasterProjectiles"></div>
+                </div>
             </div>
         </div>
 

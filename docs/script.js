@@ -190,11 +190,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
-/* Robot Arms */
+/* BLASTER */
 
+/* Front-Facing Dual 3-Barrel Blasters */
 document.addEventListener("DOMContentLoaded", () => {
-    const boxes = Array.from(document.querySelectorAll(".project-item")); // Ajusta si tu clase es otra
-    const rightArm = document.getElementById("cssArmRight");
+    const boxes = Array.from(
+        document.querySelectorAll(".project-item, .project-card, .box")
+    );
+    const blasters = [
+        document.getElementById("cssBlasterLeft"),
+        document.getElementById("cssBlasterRight")
+    ].filter(Boolean);
+    const projectilesContainer = document.getElementById("blasterProjectiles");
 
     const poseClasses = [
         "pose-center",
@@ -206,7 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let poseTimeout = null;
 
-    function setPose(poseClass, duration = 800) {
+    function setPose(poseClass, duration = 700) {
         document.body.classList.remove(...poseClasses);
 
         if (poseTimeout) {
@@ -221,6 +228,130 @@ document.addEventListener("DOMContentLoaded", () => {
                 poseTimeout = null;
             }, duration);
         }
+    }
+
+    // Tilt the front-facing 3D barrels subtly toward the target point on screen
+    function aimBlasterFront(blaster, targetX, targetY) {
+        const rect = blaster.getBoundingClientRect();
+        const originX = rect.left;
+        const originY = rect.top;
+
+        const dx = targetX - originX;
+        const dy = targetY - originY;
+
+        // Clamp 3D tilt so barrels always stay facing forward toward the viewer
+        const maxTilt = 26;
+        const rotY = Math.max(-maxTilt, Math.min(maxTilt, (dx / window.innerWidth) * 55));
+        const rotX = Math.max(-maxTilt, Math.min(maxTilt, -(dy / window.innerHeight) * 55));
+
+        blaster.style.setProperty("--aim-y", `${rotY.toFixed(1)}deg`);
+        blaster.style.setProperty("--aim-x", `${rotX.toFixed(1)}deg`);
+
+        return { originX, originY };
+    }
+
+    function triggerRecoil(blaster) {
+        blaster.classList.remove("is-firing");
+        void blaster.offsetWidth;
+        blaster.classList.add("is-firing");
+
+        setTimeout(() => {
+            blaster.classList.remove("is-firing");
+        }, 140);
+    }
+
+    function spawnImpact(x, y) {
+        if (!projectilesContainer) return;
+        const flash = document.createElement("div");
+        flash.className = "plasma-impact";
+        flash.style.left = `${x}px`;
+        flash.style.top = `${y}px`;
+        flash.style.transform = "translate(-50%, -50%) scale(0.4)";
+        projectilesContainer.appendChild(flash);
+
+        const anim = flash.animate(
+            [
+                { transform: "translate(-50%, -50%) scale(0.4)", opacity: 1 },
+                { transform: "translate(-50%, -50%) scale(1.8)", opacity: 0 }
+            ],
+            { duration: 240, easing: "ease-out" }
+        );
+
+        anim.onfinish = () => flash.remove();
+    }
+
+    function spawnOrb(startX, startY, endX, endY, withImpact = false, targetBox = null) {
+        if (!projectilesContainer) return;
+
+        const orb = document.createElement("div");
+        orb.className = "plasma-orb";
+        orb.style.left = `${startX}px`;
+        orb.style.top = `${startY}px`;
+        projectilesContainer.appendChild(orb);
+
+        // Scales up as it travels "forward" toward the viewer/cards
+        const anim = orb.animate(
+            [
+                {
+                    left: `${startX}px`,
+                    top: `${startY}px`,
+                    opacity: 1,
+                    transform: "translate(-50%, -50%) scale(0.75)"
+                },
+                {
+                    left: `${endX}px`,
+                    top: `${endY}px`,
+                    opacity: 1,
+                    transform: "translate(-50%, -50%) scale(1.35)"
+                }
+            ],
+            {
+                duration: 320,
+                easing: "cubic-bezier(0.2, 0.85, 0.35, 1)"
+            }
+        );
+
+        anim.onfinish = () => {
+            orb.remove();
+            if (withImpact) {
+                spawnImpact(endX, endY);
+                if (targetBox) {
+                    targetBox.classList.add("is-opened");
+                }
+            }
+        };
+    }
+
+    function fireDualVolley(targetX, targetY, targetBox = null) {
+        if (!blasters.length) return;
+
+        playBlasterSound();
+
+        // Triangle offsets matching the 3 front barrels (top, bottom-left, bottom-right)
+        const barrelOffsets = [
+            { x: 0, y: -16 },
+            { x: -16, y: 14 },
+            { x: 16, y: 14 }
+        ];
+
+        blasters.forEach((blaster, bIdx) => {
+            const { originX, originY } = aimBlasterFront(blaster, targetX, targetY);
+
+            setTimeout(() => {
+                triggerRecoil(blaster);
+
+                barrelOffsets.forEach((offset, i) => {
+                    const sx = originX + offset.x;
+                    const sy = originY + offset.y;
+                    const tx = targetX + offset.x * 0.6;
+                    const ty = targetY + offset.y * 0.6;
+
+                    setTimeout(() => {
+                        spawnOrb(sx, sy, tx, ty, bIdx === 0 && i === 0, targetBox);
+                    }, i * 45);
+                });
+            }, bIdx * 80);
+        });
     }
 
     if (boxes.length) {
@@ -238,20 +369,62 @@ document.addEventListener("DOMContentLoaded", () => {
                 } else {
                     setPose(diff < 0 ? "pose-corner-left" : "pose-corner-right");
                 }
+
+                const rect = box.getBoundingClientRect();
+                fireDualVolley(
+                    rect.left + rect.width / 2,
+                    rect.top + rect.height / 2,
+                    box
+                );
             });
         });
     }
 
+    // Track clicks anywhere on the page so the barrels follow the robot's gaze
+    document.addEventListener("click", (e) => {
+        if (e.target.closest(".project-item, .project-card, .box")) return;
+        blasters.forEach((blaster) => aimBlasterFront(blaster, e.clientX, e.clientY));
+    });
+
+    // Track cursor when menu is open
     window.addEventListener("mousemove", (e) => {
-        if (!document.body.classList.contains("menu-is-open") || !rightArm) return;
-
-        const rect = rightArm.getBoundingClientRect();
-        const deg = (Math.atan2(e.clientY - rect.top, e.clientX - rect.left) * 180) / Math.PI;
-        const clamped = Math.max(-75, Math.min(20, deg));
-
-        rightArm.style.setProperty("--arm-rot", `${clamped.toFixed(1)}deg`);
+        if (!document.body.classList.contains("menu-is-open")) return;
+        blasters.forEach((blaster) => aimBlasterFront(blaster, e.clientX, e.clientY));
     });
 });
+
+/* BLASTER SOUND */
+
+let audioCtx = null;
+
+function playBlasterSound() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+    }
+
+    const now = audioCtx.currentTime;
+
+    // Punchy laser pitch drop
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+}
 
 /* Dynamic text */
 const textElement = document.querySelector(".dynamic-text");
@@ -337,27 +510,37 @@ particlesJS("particles", {
 let on = (id) => {
     let overlay = document.getElementById(id);
     if (!overlay) return;
-    
+
+    // Start off-screen to the right and invisible
     overlay.style.display = "flex";
     overlay.style.opacity = "0";
-    overlay.style.transition = "opacity 0.3s ease-out";
-    
+    overlay.style.transform = "translateX(60px)";
+    overlay.style.transition = "none";
+
+    // Force reflow so starting styles apply before animating
+    void overlay.offsetWidth;
+
+    overlay.style.transition = "transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out";
+
     requestAnimationFrame(() => {
         overlay.style.opacity = "1";
+        overlay.style.transform = "translateX(0)";
     });
-}
+};
 
 let off = (id) => {
     let overlay = document.getElementById(id);
     if (!overlay) return;
-    
-    overlay.style.transition = "opacity 0.25s ease-in";
+
+    overlay.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease-in";
     overlay.style.opacity = "0";
-    
+    overlay.style.transform = "translateX(60px)";
+
     setTimeout(() => {
         overlay.style.display = "none";
-    }, 250);
-}
+        overlay.style.transform = "";
+    }, 300);
+};
 
 
 /* Lazy loading */
