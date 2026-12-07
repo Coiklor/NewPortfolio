@@ -618,13 +618,15 @@ const raksusGalleries = {
     { type: "image", src: "Images/Raksus/Landing/Eng/4.webp" },
     { type: "image", src: "Images/Raksus/Landing/Eng/5.webp" },
     { type: "image", src: "Images/Raksus/Landing/Eng/6.webp" },
+    { type: "image", src: "Images/Raksus/Landing/Eng/7.webp" },
     { type: "image", src: "Images/Raksus/Landing/Spa/0.webp" },
     { type: "image", src: "Images/Raksus/Landing/Spa/1.webp" },
     { type: "image", src: "Images/Raksus/Landing/Spa/2.webp" },
     { type: "image", src: "Images/Raksus/Landing/Spa/3.webp" },
     { type: "image", src: "Images/Raksus/Landing/Spa/4.webp" },
     { type: "image", src: "Images/Raksus/Landing/Spa/5.webp" },
-    { type: "image", src: "Images/Raksus/Landing/Spa/6.webp" }
+    { type: "image", src: "Images/Raksus/Landing/Spa/6.webp" },
+    { type: "image", src: "Images/Raksus/Landing/Spa/7.webp" }
   ],
   'Nescafe_Journey_Map': [
     { type: "image", src: "Images/Nescafe/JourneyMap/Usuario 1.webp" },
