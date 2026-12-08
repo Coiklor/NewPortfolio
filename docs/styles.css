@@ -735,7 +735,7 @@ html {
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Left and right positions flanking the robot face (like Screenshot_7) */
+/* Left and right positions flanking the robot face */
 .css-blaster.blaster-left {
     --weapon-x: -158px;
     --weapon-y: -15px;
@@ -862,14 +862,15 @@ html {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 60;
+    z-index: 9990;
 }
 
 .plasma-orb {
-    width: 20%;
-    height: 20px;
-    z-index: 9999;
-    border-radius: 20%;
+    position: absolute;
+    width: 36px;
+    height: 18px;
+    border-radius: 999px;
+    z-index: 9991;
     background: radial-gradient(circle at 35% 35%, #ffffff 0%, #93ffa1 38%, #22c55e 75%, #14532d 100%);
     box-shadow:
         0 0 14px #93ffa1,
@@ -877,24 +878,12 @@ html {
         0 0 42px rgba(34, 197, 94, 0.85);
 }
 
-.plasma-orb::after {
-    content: "";
-    position: absolute;
-    right: 45%;
-    top: 50%;
-    width: 52px;
-    height: 12px;
-    transform: translateY(-50%);
-    border-radius: 999px;
-    background: linear-gradient(270deg, rgba(147, 255, 161, 0.95) 0%, rgba(34, 197, 94, 0.4) 55%, transparent 100%);
-}
-
 .plasma-impact {
-    position: fixed;
+    position: absolute;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    z-index: 10000;
+    z-index: 9992;
     pointer-events: none;
     background: radial-gradient(
         circle,
@@ -1026,6 +1015,98 @@ html {
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
+}
+
+/* Grietas Project Item */
+/* Asegura que la tarjeta pueda contener capas de grietas sin mover su layout */
+.project-item,
+.project-card,
+.box {
+    position: relative;
+}
+
+.box-cracks-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 4;
+    border-radius: inherit;
+}
+
+.box-crack-img {
+    position: absolute;
+    width: 78px;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    /* Refuerza el tono verde neón y el brillo si tu PNG es blanco/gris o de otro color */
+    filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.85))
+            drop-shadow(0 0 14px rgba(0, 255, 102, 0.55));
+}
+
+/* Ruptura al llegar a 7 grietas */
+.project-item.is-shattering,
+.project-card.is-shattering,
+.box.is-shattering {
+    animation-name: boxShatter !important;
+    animation-duration: 0.36s !important;
+    animation-timing-function: cubic-bezier(0.36, 0.07, 0.19, 0.97) !important;
+    animation-fill-mode: forwards !important;
+    animation-iteration-count: 1 !important;
+    pointer-events: none;
+}
+
+/* Reconstrucción de la caja */
+.project-item.is-rebuilding,
+.project-card.is-rebuilding,
+.box.is-rebuilding {
+    animation-name: boxRebuild !important;
+    animation-duration: 0.45s !important;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+    animation-fill-mode: forwards !important;
+    animation-iteration-count: 1 !important;
+}
+
+@keyframes boxShatter {
+    0% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+        visibility: visible;
+        filter: brightness(1.8) drop-shadow(0 0 18px #39ff14);
+    }
+    40% {
+        transform: scale(1.12) rotate(-6deg);
+        opacity: 0.85;
+        visibility: visible;
+    }
+    100% {
+        transform: scale(0.35) rotate(12deg);
+        opacity: 0;
+        visibility: hidden;
+        filter: brightness(2.5) drop-shadow(0 0 28px #39ff14);
+    }
+}
+
+@keyframes boxRebuild {
+    0% {
+        transform: scale(0.35) rotate(-8deg);
+        opacity: 0;
+        visibility: hidden;
+        box-shadow: 0 0 28px rgba(57, 255, 20, 0.95);
+    }
+    65% {
+        transform: scale(1.06) rotate(2deg);
+        opacity: 1;
+        visibility: visible;
+        box-shadow: 0 0 16px rgba(57, 255, 20, 0.6);
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+        visibility: visible;
+        box-shadow: none;
+    }
 }
 
 /* Overlays*/

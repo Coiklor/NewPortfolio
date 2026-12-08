@@ -110,11 +110,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (robotFace) {
         robotFace.addEventListener("click", () => {
-            // Añadimos la clase de ira
             robotFace.classList.add("is-angry");
-            
-            // Forzamos el reset a los 0.7s para que el bostezo se detenga 
-            // y el robot "despierte" de golpe por el susto/ira
+            if (typeof playRobotAngrySound === "function") {
+                playRobotAngrySound();
+            }
             setTimeout(() => {
                 robotFace.classList.remove("is-angry");
                 robotFace.style.transform = "rotateY(0deg) translateZ(102px)";
@@ -135,6 +134,9 @@ document.addEventListener("DOMContentLoaded", () => {
         clearTimeout(inactivityTimer);
         inactivityTimer = setTimeout(() => {
             robotFace.classList.add("is-sleeping");
+            if (typeof playRobotSleepingSound === "function") {
+                playRobotSleepingSound();
+            }
             console.log("El robot se ha dormido por inactividad.");
         }, idleTimeLimit);
     }
@@ -142,6 +144,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetInactivity() {
         if (robotFace.classList.contains("is-sleeping")) {
             robotFace.classList.remove("is-sleeping");
+            if (typeof playRobotSleepingSound === "function") {
+                playRobotSleepingSound();
+            }
             console.log("El robot se ha despertado.");
         }
         startInactivityTimer();
@@ -179,6 +184,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if (newMsg) {
                 robotFace.setAttribute("data-message", newMsg);
                 robotFace.classList.add("robot-speaking");
+                if (typeof playRobotTalkingSound === "function") {
+                    playRobotTalkingSound();
+                }
             }
         });
 
@@ -230,11 +238,55 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Tilt the front-facing 3D barrels subtly toward the target point on screen
-    function aimBlasterFront(blaster, targetX, targetY) {
+    function getBlasterCenter(blaster) {
         const rect = blaster.getBoundingClientRect();
-        const originX = rect.left;
-        const originY = rect.top;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        if (blaster.id === "cssBlasterLeft") {
+            offsetX = -900;
+            offsetY = -100;
+        } else if (blaster.id === "cssBlasterRight") {
+            offsetX = -900;
+            offsetY = -100;
+        }
+
+        return {
+            originX: rect.left + rect.width / 2 + offsetX,
+            originY: rect.top + rect.height / 2 + offsetY
+        };
+    }
+
+    function getTargetCenter(box, idx = -1) {
+        const rect = box.getBoundingClientRect();
+        let offsetX = 0;
+        let offsetY = 0;
+
+        if (box.classList.contains("project1")) {
+            offsetX = -1100;
+            offsetY = 0;
+        } else if (box.classList.contains("project2")) {
+            offsetX = -1000;
+            offsetY = 0;
+        } else if (box.classList.contains("project3")) {
+            offsetX = -900;
+            offsetY = 0;
+        } else if (box.classList.contains("project4")) {
+            offsetX = -800;
+            offsetY = 0;
+        } else if (box.classList.contains("project5")) {
+            offsetX = -700;
+            offsetY = 0;
+        }
+
+        return {
+            endX: rect.left + rect.width / 2 + offsetX,
+            endY: rect.top + rect.height / 2 + offsetY
+        };
+    }
+
+    function aimBlasterFront(blaster, targetX, targetY) {
+        const { originX, originY } = getBlasterCenter(blaster);
 
         const dx = targetX - originX;
         const dy = targetY - originY;
@@ -260,26 +312,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 140);
     }
 
-    function spawnImpact(x, y) {
-        if (!projectilesContainer) return;
-        const flash = document.createElement("div");
-        flash.className = "plasma-impact";
-        flash.style.left = `${x}px`;
-        flash.style.top = `${y}px`;
-        flash.style.transform = "translate(-50%, -50%) scale(0.4)";
-        projectilesContainer.appendChild(flash);
-
-        const anim = flash.animate(
-            [
-                { transform: "translate(-50%, -50%) scale(0.4)", opacity: 1 },
-                { transform: "translate(-50%, -50%) scale(1.8)", opacity: 0 }
-            ],
-            { duration: 240, easing: "ease-out" }
-        );
-
-        anim.onfinish = () => flash.remove();
-    }
-
     function spawnOrb(startX, startY, endX, endY, withImpact = false, targetBox = null) {
         if (!projectilesContainer) return;
 
@@ -289,7 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
         orb.style.top = `${startY}px`;
         projectilesContainer.appendChild(orb);
 
-        // Scales up as it travels "forward" toward the viewer/cards
+         // Scales up as it travels "forward" toward the viewer/cards
         const anim = orb.animate(
             [
                 {
@@ -301,20 +333,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 {
                     left: `${endX}px`,
                     top: `${endY}px`,
-                    opacity: 1,
-                    transform: "translate(-50%, -50%) scale(1.35)"
+                    opacity: 0.95,
+                    transform: "translate(-50%, -50%) scale(1.0)"
                 }
             ],
             {
-                duration: 320,
-                easing: "cubic-bezier(0.2, 0.85, 0.35, 1)"
+                duration: 280,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)"
             }
         );
 
         anim.onfinish = () => {
             orb.remove();
             if (withImpact) {
-                spawnImpact(endX, endY);
+                spawnImpact(endX, endY, targetBox);
                 if (targetBox) {
                     targetBox.classList.add("is-opened");
                 }
@@ -325,29 +357,32 @@ document.addEventListener("DOMContentLoaded", () => {
     function fireDualVolley(targetX, targetY, targetBox = null) {
         if (!blasters.length) return;
 
-        playBlasterSound();
+        if (typeof playBlasterSound === "function") {
+            playBlasterSound();
+        }
 
-        // Triangle offsets matching the 3 front barrels (top, bottom-left, bottom-right)
         const barrelOffsets = [
-            { x: 0, y: -16 },
-            { x: -16, y: 14 },
-            { x: 16, y: 14 }
+            { x: 0, y: -14 },
+            { x: -14, y: 12 },
+            { x: 14, y: 12 }
         ];
 
         blasters.forEach((blaster, bIdx) => {
-            const { originX, originY } = aimBlasterFront(blaster, targetX, targetY);
+            aimBlasterFront(blaster, targetX, targetY);
 
             setTimeout(() => {
+                const { originX, originY } = getBlasterCenter(blaster);
                 triggerRecoil(blaster);
 
                 barrelOffsets.forEach((offset, i) => {
                     const sx = originX + offset.x;
                     const sy = originY + offset.y;
-                    const tx = targetX + offset.x * 0.6;
-                    const ty = targetY + offset.y * 0.6;
+                    const tx = targetX + offset.x * 0.12;
+                    const ty = targetY + offset.y * 0.12;
+                    const isLeadShot = bIdx === 0 && i === 0;
 
                     setTimeout(() => {
-                        spawnOrb(sx, sy, tx, ty, bIdx === 0 && i === 0, targetBox);
+                        spawnOrb(sx, sy, tx, ty, isLeadShot, targetBox);
                     }, i * 45);
                 });
             }, bIdx * 80);
@@ -370,14 +405,130 @@ document.addEventListener("DOMContentLoaded", () => {
                     setPose(diff < 0 ? "pose-corner-left" : "pose-corner-right");
                 }
 
-                const rect = box.getBoundingClientRect();
-                fireDualVolley(
-                    rect.left + rect.width / 2,
-                    rect.top + rect.height / 2,
-                    box
-                );
+                // Espera un frame para leer la posición real ya con la pose aplicada
+                requestAnimationFrame(() => {
+                    const { endX, endY } = getTargetCenter(box, idx);
+                    fireDualVolley(endX, endY, box);
+                });
             });
         });
+    }
+
+    /* Boxing Craking */
+
+    const CRACK_IMAGES = [
+        "Images/Robot/Cracking/1crack.svg",
+        "Images/Robot/Cracking/2crack.svg",
+        "Images/Robot/Cracking/3crack.svg",
+        "Images/Robot/Cracking/4crack.svg"
+    ];
+
+    const CRACK_SLOTS = [
+        { left: "22%", top: "25%", rot: "-18deg", scale: 0.95 },
+        { left: "74%", top: "30%", rot: "28deg",  scale: 1.05 },
+        { left: "48%", top: "68%", rot: "-8deg",  scale: 1.1 },
+        { left: "28%", top: "72%", rot: "42deg",  scale: 0.9 },
+        { left: "72%", top: "70%", rot: "-35deg", scale: 1.0 },
+        { left: "50%", top: "38%", rot: "14deg",  scale: 1.15 }
+    ];
+
+    const MAX_CRACKS_BEFORE_BREAK = 7;
+
+    function getCracksLayer(targetBox) {
+        let layer = targetBox.querySelector(".box-cracks-layer");
+        if (!layer) {
+            layer = document.createElement("div");
+            layer.className = "box-cracks-layer";
+            targetBox.appendChild(layer);
+        }
+        return layer;
+    }
+
+    function applyBoxCrack(targetBox) {
+        if (!targetBox) return;
+
+        if (
+            targetBox.classList.contains("is-shattering") ||
+            targetBox.classList.contains("is-rebuilding")
+        ) {
+            return;
+        }
+
+        const currentHits = Number(targetBox.dataset.crackHits || 0) + 1;
+        targetBox.dataset.crackHits = String(currentHits);
+        console.log("Grieta #" + currentHits + " en:", targetBox);
+
+        const layer = getCracksLayer(targetBox);
+
+        if (currentHits < MAX_CRACKS_BEFORE_BREAK) {
+            if (typeof playCrackSound === "function") {
+                playCrackSound();
+            }
+
+            const slot = CRACK_SLOTS[(currentHits - 1) % CRACK_SLOTS.length];
+            const imgSrc = CRACK_IMAGES[(currentHits - 1) % CRACK_IMAGES.length];
+
+            const crackImg = document.createElement("img");
+            crackImg.src = imgSrc;
+            crackImg.alt = "";
+            crackImg.className = "box-crack-img";
+            crackImg.style.left = slot.left;
+            crackImg.style.top = slot.top;
+            crackImg.style.transform = `translate(-50%, -50%) rotate(${slot.rot}) scale(${slot.scale})`;
+
+            layer.appendChild(crackImg);
+        } else {
+            // 7º impacto: se rompe con sonido de cristal y desaparece
+            if (typeof playGlassShatterSound === "function") {
+                playGlassShatterSound();
+            }
+
+            targetBox.classList.add("is-shattering");
+            console.log("ANIMACIÓN: is-shattering activa en", targetBox.className);
+
+            setTimeout(() => {
+                layer.innerHTML = "";
+                targetBox.dataset.crackHits = "0";
+                targetBox.classList.remove("is-shattering");
+                targetBox.classList.add("is-rebuilding");
+                console.log("ANIMACIÓN: is-rebuilding activa en", targetBox.className);
+
+                if (typeof playRebuildSound === "function") {
+                    playRebuildSound();
+                }
+
+                setTimeout(() => {
+                    targetBox.classList.remove("is-rebuilding");
+                }, 550);
+            }, 460);
+        }
+    }
+
+    function spawnImpact(x, y, targetBox = null) {
+        const container =
+            projectilesContainer || document.getElementById("blasterProjectiles");
+        if (!container) return;
+
+        const flash = document.createElement("div");
+        flash.className = "plasma-impact";
+        flash.style.left = `${x}px`;
+        flash.style.top = `${y}px`;
+        flash.style.transform = "translate(-50%, -50%) scale(0.4)";
+        container.appendChild(flash);
+
+        const anim = flash.animate(
+            [
+                { transform: "translate(-50%, -50%) scale(0.4)", opacity: 1 },
+                { transform: "translate(-50%, -50%) scale(1.6)", opacity: 0 }
+            ],
+            { duration: 240, easing: "ease-out" }
+        );
+
+        anim.onfinish = () => flash.remove();
+
+        if (targetBox && typeof applyBoxCrack === "function") {
+            applyBoxCrack(targetBox);
+        }
     }
 
     // Track clicks anywhere on the page so the barrels follow the robot's gaze
@@ -386,7 +537,7 @@ document.addEventListener("DOMContentLoaded", () => {
         blasters.forEach((blaster) => aimBlasterFront(blaster, e.clientX, e.clientY));
     });
 
-    // Track cursor when menu is open
+        // Track cursor when menu is open
     window.addEventListener("mousemove", (e) => {
         if (!document.body.classList.contains("menu-is-open")) return;
         blasters.forEach((blaster) => aimBlasterFront(blaster, e.clientX, e.clientY));
@@ -425,6 +576,259 @@ function playBlasterSound() {
     osc.start(now);
     osc.stop(now + 0.17);
 }
+
+function ensureAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+    }
+    return audioCtx;
+}
+
+function playBlasterSound() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    // Punchy laser pitch drop
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+}
+
+// Sonido al impactar y crear una grieta
+function playCrackSound() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+}
+
+// Sonido tipo rotura de cristal al desaparecer la box
+function playGlassShatterSound() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const duration = 0.34;
+    const bufferSize = Math.floor(ctx.sampleRate * duration);
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+
+    // Ruido con decaimiento rápido y picos irregulares de cristal
+    for (let i = 0; i < bufferSize; i++) {
+        const t = i / bufferSize;
+        const spike = Math.random() > 0.92 ? 2.2 : 1.0;
+        data[i] = (Math.random() * 2 - 1) * spike * Math.pow(1 - t, 1.6);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.frequency.setValueAtTime(3400, now);
+    bandpass.Q.setValueAtTime(1.8, now);
+
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = "highpass";
+    highpass.frequency.setValueAtTime(1400, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.26, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(bandpass);
+    bandpass.connect(highpass);
+    highpass.connect(gain);
+    gain.connect(ctx.destination);
+
+    noise.start(now);
+    noise.stop(now + duration);
+
+    // Pequeños tintineos agudos para reforzar el efecto cristalino
+    [2650, 3920, 4880].forEach((freq, idx) => {
+        const ping = ctx.createOscillator();
+        const pingGain = ctx.createGain();
+        ping.type = "sine";
+        const startAt = now + idx * 0.035;
+        ping.frequency.setValueAtTime(freq, startAt);
+        ping.frequency.exponentialRampToValueAtTime(freq * 0.65, startAt + 0.08);
+
+        pingGain.gain.setValueAtTime(0.06, startAt);
+        pingGain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.085);
+
+        ping.connect(pingGain);
+        pingGain.connect(ctx.destination);
+        ping.start(startAt);
+        ping.stop(startAt + 0.09);
+    });
+}
+
+// Sonido al reaparecer la box
+function playRebuildSound() {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.26);
+
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.29);
+}
+
+/* ROBOT VOICE / MOOD SOUNDS */
+
+function playRobotTalkingSound() {
+    const ctx = typeof ensureAudioContext === "function" ? ensureAudioContext() : null;
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = [520, 680, 590];
+
+    notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const startAt = now + i * 0.045;
+
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, startAt);
+
+        gain.gain.setValueAtTime(0.04, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.04);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + 0.042);
+    });
+}
+
+function playRobotAngrySound() {
+    const ctx = typeof ensureAudioContext === "function" ? ensureAudioContext() : null;
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.linearRampToValueAtTime(95, now + 0.24);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(620, now);
+
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.27);
+}
+
+function playRobotSleepingSound() {
+    const ctx = typeof ensureAudioContext === "function" ? ensureAudioContext() : null;
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    // Suspiro/ronquido suave descendente
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(135, now + 0.55);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(500, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.08, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.6);
+}
+
+// Sonido para el preloader de la primera página
+function playPreloaderSound() {
+    const ctx = typeof ensureAudioContext === "function" ? ensureAudioContext() : null;
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = [330, 440, 660];
+
+    notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const startAt = now + idx * 0.09;
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, startAt);
+
+        gain.gain.setValueAtTime(0.001, startAt);
+        gain.gain.linearRampToValueAtTime(0.08, startAt + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.16);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startAt);
+        osc.stop(startAt + 0.17);
+    });
+}
+
 
 /* Dynamic text */
 const textElement = document.querySelector(".dynamic-text");
@@ -512,7 +916,10 @@ let on = (id) => {
     if (!overlay) return;
 
     // Start off-screen to the right and invisible
-    overlay.style.display = "flex";
+    setTimeout(() => {
+        overlay.style.display = "flex";
+        }, 550);
+    
     overlay.style.opacity = "0";
     overlay.style.transform = "translateX(60px)";
     overlay.style.transition = "none";
@@ -541,7 +948,6 @@ let off = (id) => {
         overlay.style.transform = "";
     }, 300);
 };
-
 
 /* Lazy loading */
 document.addEventListener("DOMContentLoaded", () => {
@@ -917,11 +1323,13 @@ function closeResumeModal(event) {
 window.addEventListener('load', () => {
   const loader = document.getElementById('page-loader');
   
-  // Opcional: un pequeño delay (ej. 800ms) para que el usuario alcance a ver el robot
+  if (typeof playPreloaderSound === "function") {
+        playPreloaderSound();
+    }
+  
   setTimeout(() => {
     loader.classList.add('fade-out');
     
-    // Opcional: removerlo del DOM por completo tras la transición para liberar memoria
     setTimeout(() => {
       loader.remove();
     }, 1700);
